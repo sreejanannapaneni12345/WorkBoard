@@ -1,0 +1,254 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TaskSpace | My Workspace</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@1,500&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+
+<body>
+
+<div class="app">
+
+  <aside class="sidebar">
+    <div class="logo">
+      <span class="logo-icon">✦</span>
+      TaskSpace
+    </div>
+
+    <p class="side-label">WORKSPACE</p>
+
+    <a class="nav-link active" href="#">
+      <i data-lucide="layout-dashboard"></i> Dashboard
+    </a>
+
+    <a class="nav-link" href="#board">
+      <i data-lucide="kanban"></i> My Projects
+    </a>
+
+    <a class="nav-link" href="#board">
+      <i data-lucide="calendar-days"></i> My Tasks
+    </a>
+
+    <div class="sidebar-bottom">
+      <button class="theme-button" id="themeToggle">
+        <i data-lucide="moon"></i>
+        <span>Switch Theme</span>
+      </button>
+      <p>Personal Workspace · 2026</p>
+    </div>
+  </aside>
+
+  <main class="main-content">
+
+    <header class="topbar">
+      <div>
+        <span class="breadcrumb">Workspace / Dashboard</span>
+      </div>
+
+      <div class="top-actions">
+        <span class="today" id="today"></span>
+        <div class="avatar">M</div>
+      </div>
+    </header>
+
+    <section class="welcome-section">
+
+      <div class="welcome-text">
+        <span class="eyebrow">YOUR PERSONAL WORKSPACE</span>
+        <h1>Hi, welcome back! <span>✦</span></h1>
+        <p>Make today count. One task at a time.</p>
+      </div>
+
+      <div class="quote-card">
+        <span class="quote-icon">“</span>
+        <p>
+          Imagination is more important than knowledge.
+          Knowledge is limited. Imagination encircles the world.
+        </p>
+        <span class="quote-author">— ALBERT EINSTEIN</span>
+      </div>
+
+    </section>
+
+    <section class="stats-grid">
+
+      <div class="stat-card">
+        <span>Total Tasks</span>
+        <h2 id="totalCount">0</h2>
+        <small>Across your workspace</small>
+      </div>
+
+      <div class="stat-card">
+        <span>In Progress</span>
+        <h2 id="progressCount">0</h2>
+        <small>Currently working on</small>
+      </div>
+
+      <div class="stat-card">
+        <span>Completed</span>
+        <h2 id="completedCount">0</h2>
+        <small>Successfully finished</small>
+      </div>
+
+      <div class="stat-card">
+        <span>Blocked</span>
+        <h2 id="blockedCount">0</h2>
+        <small>Needs attention</small>
+      </div>
+
+    </section>
+
+    <section class="board-section" id="board">
+
+      <div class="board-heading">
+        <div>
+          <span class="eyebrow">ORGANIZE YOUR WORK</span>
+          <h2>My Projects</h2>
+          <p>Drag your tasks between categories to update their status.</p>
+        </div>
+
+        <button class="add-button" id="openModal">
+          <i data-lucide="plus"></i>
+          Add New Task
+        </button>
+      </div>
+
+      <div class="board" id="boardColumns">
+
+        <div class="column" data-status="Ongoing">
+          <div class="column-header">
+            <span class="status-dot blue"></span>
+            <h3>On-going</h3>
+            <span class="column-count">0</span>
+          </div>
+          <div class="task-list" data-status="Ongoing"></div>
+        </div>
+
+        <div class="column" data-status="Backlog">
+          <div class="column-header">
+            <span class="status-dot yellow"></span>
+            <h3>Backlog</h3>
+            <span class="column-count">0</span>
+          </div>
+          <div class="task-list" data-status="Backlog"></div>
+        </div>
+
+        <div class="column" data-status="In Progress">
+          <div class="column-header">
+            <span class="status-dot purple"></span>
+            <h3>In Progress</h3>
+            <span class="column-count">0</span>
+          </div>
+          <div class="task-list" data-status="In Progress"></div>
+        </div>
+
+        <div class="column" data-status="Blocked">
+          <div class="column-header">
+            <span class="status-dot red"></span>
+            <h3>Blocked</h3>
+            <span class="column-count">0</span>
+          </div>
+          <div class="task-list" data-status="Blocked"></div>
+        </div>
+
+        <div class="column" data-status="Completed">
+          <div class="column-header">
+            <span class="status-dot green"></span>
+            <h3>Completed</h3>
+            <span class="column-count">0</span>
+          </div>
+          <div class="task-list" data-status="Completed"></div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- ADD TASK MODAL -->
+
+<div class="modal-overlay" id="taskModal">
+
+  <div class="modal">
+
+    <div class="modal-header">
+      <div>
+        <span class="eyebrow">WORKSPACE / TASKS</span>
+        <h2 id="modalTitle">Create New Task</h2>
+        <p>Add the details of your new task below.</p>
+      </div>
+
+      <button class="close-button" id="closeModal">×</button>
+    </div>
+
+    <form id="taskForm">
+
+      <input type="hidden" id="taskId">
+
+      <label>Task Name *</label>
+      <input id="taskName" type="text"
+        placeholder="e.g. Website redesign" required>
+
+      <label>Description</label>
+      <textarea id="taskDescription"
+        placeholder="What is this task about?"></textarea>
+
+      <div class="form-row">
+
+        <div>
+          <label>Priority</label>
+          <select id="taskPriority">
+            <option value="Low">Low</option>
+            <option value="Medium" selected>Medium</option>
+            <option value="High">High</option>
+            <option value="Critical">Critical</option>
+          </select>
+        </div>
+
+        <div>
+          <label>Status</label>
+          <select id="taskStatus">
+            <option value="Ongoing">On-going</option>
+            <option value="Backlog">Backlog</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Blocked">Blocked</option>
+            <option value="Completed">Completed</option>
+          </select>
+        </div>
+
+      </div>
+
+      <label>Report To / Assigned To</label>
+      <input id="taskAssignee" type="text"
+        placeholder="Enter a name">
+
+      <label>Deadline</label>
+      <input id="taskDeadline" type="date">
+
+      <label>Notes</label>
+      <textarea id="taskNotes"
+        placeholder="Additional notes..."></textarea>
+
+      <div class="modal-footer">
+        <button type="button" class="cancel-button"
+          id="cancelModal">Cancel</button>
+
+        <button type="submit" class="add-button">
+          Save Task
+        </button>
+      </div>
+
+    </form>
+  </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
