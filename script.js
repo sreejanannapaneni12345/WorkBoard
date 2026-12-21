@@ -1,24 +1,65 @@
 
 const STORAGE_KEY = "taskspace_tasks";
-const THEME_KEY = "taskspace_theme";
 
-let tasks = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+const VALID_STATUSES = [
+  "Backlog",
+  "In Progress",
+  "Blocked",
+  "Completed"
+];
 
-const modal = document.getElementById("taskModal");
-const form = document.getElementById("taskForm");
+let tasks = [];
 
-const fields = {
-  id: document.getElementById("taskId"),
-  name: document.getElementById("taskName"),
-  description: document.getElementById("taskDescription"),
-  priority: document.getElementById("taskPriority"),
-  status: document.getElementById("taskStatus"),
-  assignee: document.getElementById("taskAssignee"),
-  deadline: document.getElementById("taskDeadline"),
-  notes: document.getElementById("taskNotes")
-};
+try {
+  tasks = JSON.parse(
+    localStorage.getItem(STORAGE_KEY) || "[]"
+  );
 
-// DATE
+  if (!Array.isArray(tasks)) {
+    tasks = [];
+  }
+} catch {
+  tasks = [];
+}
+
+// Migrate old Ongoing tasks and remove invalid statuses
+tasks = tasks.map(task => ({
+  ...task,
+  status: VALID_STATUSES.includes(task.status)
+    ? task.status
+    : "Backlog"
+}));
+
+function saveTasks() {
+  localStorage.setItem(
+    STORAGE_KEY,
+    JSON.stringify(tasks)
+  );
+}
+
+saveTasks();
+
+// ELEMENTS
+
+const taskModal = document.getElementById("taskModal");
+const taskForm = document.getElementById("taskForm");
+
+const openModal = document.getElementById("openModal");
+const closeModal = document.getElementById("closeModal");
+const cancelModal = document.getElementById("cancelModal");
+
+const taskId = document.getElementById("taskId");
+const taskName = document.getElementById("taskName");
+const taskDescription = document.getElementById("taskDescription");
+const taskPriority = document.getElementById("taskPriority");
+const taskStatus = document.getElementById("taskStatus");
+const taskAssignee = document.getElementById("taskAssignee");
+const taskDeadline = document.getElementById("taskDeadline");
+const taskNotes = document.getElementById("taskNotes");
+
+const modalTitle = document.getElementById("modalTitle");
+
+// TODAY'S DATE
 
 document.getElementById("today").textContent =
   new Date().toLocaleDateString("en-US", {
@@ -28,299 +69,357 @@ document.getElementById("today").textContent =
     year: "numeric"
   });
 
-// MODAL
+// MODAL FUNCTIONS
 
-function openModal(task = null) {
-  form.reset();
-
-  fields.id.value = "";
-
-  if (task) {
-    fields.id.value = task.id;
-    fields.name.value = task.name;
-    fields.description.value = task.description;
-    fields.priority.value = task.priority;
-    fields.status.value = task.status;
-    fields.assignee.value = task.assignee;
-    fields.deadline.value = task.deadline;
-    fields.notes.value = task.notes;
-
-    document.getElementById("modalTitle").textContent =
-      "Edit Task";
-  } else {
-    document.getElementById("modalTitle").textContent =
-      "Create New Task";
-  }
-
-  modal.classList.add("show");
+function showModal() {
+  taskModal.classList.add("show");
 }
 
-function closeModal() {
-  modal.classList.remove("show");
+function hideModal() {
+  taskModal.classList.remove("show");
+  taskForm.reset();
+  taskId.value = "";
+  modalTitle.textContent = "Create New Task";
 }
 
-document.getElementById("openModal")
-  .addEventListener("click", () => openModal());
-
-document.getElementById("closeModal")
-  .addEventListener("click", closeModal);
-
-document.getElementById("cancelModal")
-  .addEventListener("click", closeModal);
-
-modal.addEventListener("click", e => {
-  if (e.target === modal) closeModal();
+openModal.addEventListener("click", () => {
+  hideModal();
+  showModal();
 });
 
-// SAVE TASK
+closeModal.addEventListener("click", hideModal);
+cancelModal.addEventListener("click", hideModal);
 
-form.addEventListener("submit", e => {
-  e.preventDefault();
+taskModal.addEventListener("click", event => {
+  if (event.target === taskModal) {
+    hideModal();
+  }
+});
 
-  const existingId = fields.id.value;
+// CREATE / UPDATE TASK
 
-  const task = {
-    id: existingId || crypto.randomUUID(),
-    name: fields.name.value.trim(),
-    description: fields.description.value.trim(),
-    priority: fields.priority.value,
-    status: fields.status.value,
-    assignee: fields.assignee.value.trim(),
-    deadline: fields.deadline.value,
-    notes: fields.notes.value.trim()
+taskForm.addEventListener("submit", event => {
+  event.preventDefault();
+
+  const name = taskName.value.trim();
+
+  if (!name) {
+    alert("Please enter a task name.");
+    return;
+  }
+
+  const status = VALID_STATUSES.includes(taskStatus.value)
+    ? taskStatus.value
+    : "Backlog";
+
+  const taskData = {
+    id: taskId.value || (
+      crypto.randomUUID
+        ? crypto.randomUUID()
+        : String(Date.now())
+    ),
+
+    name,
+    description: taskDescription.value.trim(),
+    priority: taskPriority.value,
+    status,
+    assignee: taskAssignee.value.trim(),
+    deadline: taskDeadline.value,
+    notes: taskNotes.value.trim()
   };
 
-  if (!task.name) return;
+  const existingIndex = tasks.findIndex(
+    task => task.id === taskData.id
+  );
 
-  if (existingId) {
-    tasks = tasks.map(t =>
-      t.id === existingId ? task : t
-    );
+  if (existingIndex !== -1) {
+    tasks[existingIndex] = taskData;
   } else {
-    tasks.push(task);
+    tasks.push(taskData);
   }
 
   saveTasks();
-  closeModal();
+  renderBoard();
+  hideModal();
 });
 
-// STORAGE
+// EDIT TASK
 
-function saveTasks() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+function editTask(id) {
+
+  const task = tasks.find(item => item.id === id);
+
+  if (!task) return;
+
+  taskId.value = task.id;
+  taskName.value = task.name;
+  taskDescription.value = task.description || "";
+  taskPriority.value = task.priority || "Medium";
+  taskStatus.value = VALID_STATUSES.includes(task.status)
+    ? task.status
+    : "Backlog";
+
+  taskAssignee.value = task.assignee || "";
+  taskDeadline.value = task.deadline || "";
+  taskNotes.value = task.notes || "";
+
+  modalTitle.textContent = "Edit Task";
+
+  showModal();
+}
+
+// DELETE TASK
+
+function deleteTask(id) {
+
+  if (!confirm("Are you sure you want to delete this task?")) {
+    return;
+  }
+
+  tasks = tasks.filter(task => task.id !== id);
+
+  saveTasks();
   renderBoard();
+}
+
+// CREATE TASK CARD
+
+function createTaskCard(task) {
+
+  const card = document.createElement("div");
+
+  card.className = "task-card";
+  card.draggable = true;
+  card.dataset.id = task.id;
+
+  const heading = document.createElement("h4");
+  heading.textContent = task.name;
+
+  card.appendChild(heading);
+
+  if (task.description) {
+    const description = document.createElement("p");
+    description.className = "task-description";
+    description.textContent = task.description;
+    card.appendChild(description);
+  }
+
+  const meta = document.createElement("div");
+  meta.className = "task-meta";
+
+  const priority = document.createElement("span");
+  priority.className = `priority ${task.priority}`;
+  priority.textContent = task.priority;
+
+  meta.appendChild(priority);
+
+  if (task.deadline) {
+    const deadline = document.createElement("span");
+    deadline.className = "task-deadline";
+    deadline.textContent = "Due: " + task.deadline;
+    meta.appendChild(deadline);
+  }
+
+  card.appendChild(meta);
+
+  if (task.assignee) {
+    const assignee = document.createElement("p");
+    assignee.className = "task-assignee";
+    assignee.textContent = "Assigned to: " + task.assignee;
+    card.appendChild(assignee);
+  }
+
+  if (task.notes) {
+    const notes = document.createElement("p");
+    notes.className = "task-notes";
+    notes.textContent = "Notes: " + task.notes;
+    card.appendChild(notes);
+  }
+
+  const actions = document.createElement("div");
+  actions.className = "task-actions";
+
+  const editButton = document.createElement("button");
+  editButton.type = "button";
+  editButton.title = "Edit task";
+  editButton.innerHTML = '<i data-lucide="pencil"></i>';
+
+  editButton.addEventListener("click", () => {
+    editTask(task.id);
+  });
+
+  const deleteButton = document.createElement("button");
+  deleteButton.type = "button";
+  deleteButton.title = "Delete task";
+  deleteButton.innerHTML = '<i data-lucide="trash-2"></i>';
+
+  deleteButton.addEventListener("click", () => {
+    deleteTask(task.id);
+  });
+
+  actions.appendChild(editButton);
+  actions.appendChild(deleteButton);
+
+  card.appendChild(actions);
+
+  // DRAG EVENTS
+
+  card.addEventListener("dragstart", event => {
+    event.dataTransfer.setData("text/plain", task.id);
+    event.dataTransfer.effectAllowed = "move";
+
+    card.classList.add("dragging");
+  });
+
+  card.addEventListener("dragend", () => {
+    card.classList.remove("dragging");
+
+    document.querySelectorAll(".task-list").forEach(list => {
+      list.classList.remove("drag-over");
+    });
+  });
+
+  return card;
+}
+
+// DRAG AND DROP
+
+document.querySelectorAll(".task-list").forEach(list => {
+
+  list.addEventListener("dragover", event => {
+    event.preventDefault();
+    list.classList.add("drag-over");
+  });
+
+  list.addEventListener("dragleave", () => {
+    list.classList.remove("drag-over");
+  });
+
+  list.addEventListener("drop", event => {
+
+    event.preventDefault();
+
+    list.classList.remove("drag-over");
+
+    const id = event.dataTransfer.getData("text/plain");
+    const newStatus = list.dataset.status;
+
+    if (!VALID_STATUSES.includes(newStatus)) return;
+
+    const task = tasks.find(item => item.id === id);
+
+    if (!task) return;
+
+    task.status = newStatus;
+
+    saveTasks();
+    renderBoard();
+
+  });
+
+});
+
+// UPDATE STATISTICS
+
+function updateStatistics() {
+
+  document.getElementById("totalCount").textContent =
+    tasks.length;
+
+  document.getElementById("progressCount").textContent =
+    tasks.filter(task => task.status === "In Progress").length;
+
+  document.getElementById("completedCount").textContent =
+    tasks.filter(task => task.status === "Completed").length;
+
+  document.getElementById("blockedCount").textContent =
+    tasks.filter(task => task.status === "Blocked").length;
+
 }
 
 // RENDER BOARD
 
 function renderBoard() {
 
-  const lists = document.querySelectorAll(".task-list");
-
-  lists.forEach(list => {
-    list.innerHTML = "";
-  });
-
-  const statuses = [
-    "Ongoing",
-    "Backlog",
-    "In Progress",
-    "Blocked",
-    "Completed"
-  ];
-
-  statuses.forEach(status => {
+  VALID_STATUSES.forEach(status => {
 
     const list = document.querySelector(
       `.task-list[data-status="${status}"]`
     );
 
-    const matchingTasks = tasks.filter(
+    if (!list) return;
+
+    list.innerHTML = "";
+
+    const filteredTasks = tasks.filter(
       task => task.status === status
     );
 
+    filteredTasks.forEach(task => {
+      list.appendChild(createTaskCard(task));
+    });
+
     const column = list.closest(".column");
 
-    column.querySelector(".column-count").textContent =
-      matchingTasks.length;
+    const count = column.querySelector(".column-count");
 
-    if (!matchingTasks.length) {
-      list.innerHTML =
-        '<div class="empty-state">Drop tasks here or add a new one</div>';
-    }
+    count.textContent = filteredTasks.length;
 
-    matchingTasks.forEach(task => {
-
-      const card = document.createElement("article");
-
-      card.className = "task-card";
-      card.draggable = true;
-      card.dataset.id = task.id;
-
-      const priority = document.createElement("span");
-      priority.className = `priority ${task.priority}`;
-      priority.textContent = task.priority;
-
-      const title = document.createElement("h4");
-      title.textContent = task.name;
-
-      const description = document.createElement("p");
-      description.className = "task-description";
-      description.textContent = task.description || "No description added.";
-
-      const meta = document.createElement("div");
-      meta.className = "task-meta";
-
-      const assignee = document.createElement("span");
-      assignee.textContent = task.assignee
-        ? `👤 ${task.assignee}`
-        : "👤 Unassigned";
-
-      const deadline = document.createElement("span");
-      deadline.textContent = task.deadline
-        ? `📅 ${task.deadline}`
-        : "📅 No deadline";
-
-      meta.append(assignee, deadline);
-
-      const actions = document.createElement("div");
-      actions.className = "task-actions";
-
-      const editButton = document.createElement("button");
-      editButton.textContent = "Edit";
-      editButton.type = "button";
-      editButton.addEventListener("click", () => {
-        openModal(task);
-      });
-
-      const deleteButton = document.createElement("button");
-      deleteButton.textContent = "Delete";
-      deleteButton.type = "button";
-      deleteButton.addEventListener("click", () => {
-        deleteTask(task.id);
-      });
-
-      actions.append(editButton, deleteButton);
-
-      card.append(
-        priority,
-        title,
-        description,
-        meta,
-        actions
-      );
-
-      card.addEventListener("dragstart", e => {
-        card.classList.add("dragging");
-        e.dataTransfer.setData("text/plain", task.id);
-        e.dataTransfer.effectAllowed = "move";
-      });
-
-      card.addEventListener("dragend", () => {
-        card.classList.remove("dragging");
-      });
-
-      list.appendChild(card);
-    });
   });
 
-  updateStats();
-  setupDropZones();
+  updateStatistics();
 
-  if (window.lucide) lucide.createIcons();
-}
+  // Refresh Lucide icons
+  if (window.lucide) {
+    lucide.createIcons();
+  }
 
-// DELETE
-
-function deleteTask(id) {
-  if (!confirm("Delete this task?")) return;
-
-  tasks = tasks.filter(task => task.id !== id);
-  saveTasks();
-}
-
-// DRAG AND DROP
-
-function setupDropZones() {
-
-  document.querySelectorAll(".column").forEach(column => {
-
-    column.ondragover = e => {
-      e.preventDefault();
-      column.classList.add("drag-over");
-    };
-
-    column.ondragleave = e => {
-      if (!column.contains(e.relatedTarget)) {
-        column.classList.remove("drag-over");
-      }
-    };
-
-    column.ondrop = e => {
-      e.preventDefault();
-
-      column.classList.remove("drag-over");
-
-      const id = e.dataTransfer.getData("text/plain");
-      const newStatus = column.dataset.status;
-
-      tasks = tasks.map(task =>
-        task.id === id
-          ? { ...task, status: newStatus }
-          : task
-      );
-
-      saveTasks();
-    };
-  });
-}
-
-// DASHBOARD STATS
-
-function updateStats() {
-
-  document.getElementById("totalCount").textContent =
-    tasks.length;
-
-  document.getElementById("progressCount").textContent =
-    tasks.filter(t => t.status === "In Progress").length;
-
-  document.getElementById("completedCount").textContent =
-    tasks.filter(t => t.status === "Completed").length;
-
-  document.getElementById("blockedCount").textContent =
-    tasks.filter(t => t.status === "Blocked").length;
 }
 
 // DARK / LIGHT THEME
 
-function applyTheme(theme) {
+const themeToggle = document.getElementById("themeToggle");
 
-  document.body.classList.toggle("dark", theme === "dark");
+const savedTheme = localStorage.getItem("taskspace_theme");
 
-  localStorage.setItem(THEME_KEY, theme);
-
-  const icon = document.querySelector("#themeToggle svg");
-
-  if (icon) {
-    icon.setAttribute(
-      "data-lucide",
-      theme === "dark" ? "sun" : "moon"
-    );
-    lucide.createIcons();
-  }
+if (savedTheme === "dark") {
+  document.body.classList.add("dark");
 }
 
-document.getElementById("themeToggle")
-  .addEventListener("click", () => {
+function updateThemeButton() {
 
-    const isDark = document.body.classList.contains("dark");
+  const darkMode = document.body.classList.contains("dark");
 
-    applyTheme(isDark ? "light" : "dark");
-  });
+  themeToggle.innerHTML = darkMode
+    ? '<i data-lucide="sun"></i><span>Switch Theme</span>'
+    : '<i data-lucide="moon"></i><span>Switch Theme</span>';
+
+  if (window.lucide) {
+    lucide.createIcons();
+  }
+
+}
+
+themeToggle.addEventListener("click", () => {
+
+  document.body.classList.toggle("dark");
+
+  const darkMode = document.body.classList.contains("dark");
+
+  localStorage.setItem(
+    "taskspace_theme",
+    darkMode ? "dark" : "light"
+  );
+
+  updateThemeButton();
+
+});
 
 // INITIALIZE
 
-applyTheme(localStorage.getItem(THEME_KEY) || "light");
-
+updateThemeButton();
 renderBoard();
+
+if (window.lucide) {
+  lucide.createIcons();
+}
